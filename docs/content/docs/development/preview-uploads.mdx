@@ -1,0 +1,35 @@
+---
+title: プレビュー
+description: プルリクエストごとに jar とドキュメントをアップロードする仕組み
+---
+
+`.github/workflows/preview.yml` は、プルリクエストのコミットごとに mod をビルドしてテストし、jar を S3 互換のバケット (Cloudflare R2) の `moristagram/<コミット SHA の先頭 7 桁>/` にアップロードします。
+リンクはプルリクエストのコメントに載ります。新しいコミットを push すると、同じコメントを書き換えます。
+
+| ディレクトリ | 内容 | アップロードする条件 |
+|-------------|------|-------------------|
+| `jars/` | `moristagram-<SHA>.jar` | 常に |
+| `docs/` | ドキュメントサイト | `docs/` を変更したとき、または手動実行のとき |
+
+ビルドかテストが失敗した場合は、何もアップロードしません。
+
+## jar の大きさ
+
+コメントの表には jar の大きさを、必ず小数 2 桁の MiB (1 MiB = 1,048,576 byte) で書きます。書式は `.github/scripts/format-mib.sh` にまとめています。
+
+```bash
+.github/scripts/format-mib.sh 880804   # 0.84 MiB
+```
+
+## jar を確かめる
+
+jar には GitHub の attestation (どのワークフローで作られたかの証明) を付けています。
+
+```bash
+gh attestation verify moristagram-<SHA>.jar --repo morinoparty/moristagram
+```
+
+## フォークと Dependabot
+
+フォークと Dependabot のプルリクエストでは、ビルドとテストだけを行います。秘密情報を渡さないため、アップロードとコメントはしません。
+同じリポジトリのプルリクエストでも、バケットの認証情報を渡すのはアップロードするジョブだけで、ビルドするジョブには渡しません。

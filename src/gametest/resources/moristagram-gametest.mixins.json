@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "party.morino.moristagram.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ChatComponentAccessor", "ClientPacketListenerMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

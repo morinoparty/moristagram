@@ -1,0 +1,22 @@
+{
+  "moristagram.post_button": "[Post to Moristagram]",
+  "moristagram.encoding": "Converting",
+  "moristagram.busy": "Another screenshot is being processed",
+  "moristagram.link": "Post page: %s",
+  "moristagram.reason.no_response": "Cannot post: the server did not respond",
+  "moristagram.reason.too_many_requests": "Cannot post this screenshot: too many screenshots. Wait a while before taking another one",
+  "moristagram.reason.no_permission": "You do not have permission to post to Moristagram",
+  "moristagram.reason.version_mismatch": "The mod version does not match the server. Please update moristagram",
+  "moristagram.reason.server_error": "Cannot post this screenshot: server error",
+  "moristagram.reason.origin_not_allowed": "Cannot post: the upload destination sent by the server is not allowed",
+  "moristagram.reason.save_failed": "Cannot post: the screenshot could not be saved",
+  "moristagram.reason.png_missing": "Cannot post: the screenshot file was not found",
+  "moristagram.reason.expired": "The time to post this screenshot has passed. Please take another one",
+  "moristagram.reason.conversion_failed": "Cannot post: the image could not be converted",
+  "moristagram.reason.image_too_large": "Cannot post: the image does not fit in the size limit",
+  "moristagram.reason.network_error": "Could not connect to moripath. Press the button again to retry",
+  "moristagram.reason.rate_limited": "Too many uploads. Wait a while, then press the button again",
+  "moristagram.reason.upload_rejected": "Cannot post: moripath did not accept the image",
+  "moristagram.reason.bad_response": "Cannot post: moripath returned an invalid response",
+  "moristagram.reason.unknown_capture": "This screenshot is no longer available for posting"
+}
