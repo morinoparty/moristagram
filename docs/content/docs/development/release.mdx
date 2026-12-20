@@ -1,0 +1,32 @@
+---
+title: リリース
+description: リリースの下書きを確認して公開し、jar を配布する手順
+---
+
+リリースの下書きは [release-drafter](https://github.com/release-drafter/release-drafter) が自動で作ります。公開は手動です。
+
+## 流れ
+
+1. プルリクエストを `main` にマージすると、リリースの下書きにプルリクエストのタイトルが 1 行追加されます。
+2. GitHub の Releases で下書きを開き、内容とタグ (例 `v0.1.0`) を確認して公開します。
+3. `upload.yml` がタグから先頭の `v` を除いた値をバージョンとしてビルドし、`moristagram-<version>.jar` をリリースに添付します。
+
+Modrinth には公開していません。
+
+## ラベルとバージョン
+
+プルリクエストのタイトルの先頭の gitmoji、ブランチ名、変更したファイルから、ラベルが自動で付きます。ラベルが見出しと次のバージョンを決めます。複数ある場合は、大きいほうを優先します。
+
+| タイトルの先頭 | ラベル | バージョン |
+|---------------|--------|-----------|
+| 💥 | `breaking` | major |
+| ✨ 💄 ⚡️ | `enhancement` | minor |
+| 🐛 🚑️ | `bug` | patch |
+| 🔒️ | `security` | patch |
+| 📝 | `document` | patch |
+| ♻️ | `refactor` | patch |
+| 🔧 🔨 👷 💚 🙈 🔥 | `chore` | patch |
+
+- 自動では外れません。タイトルを直して種別が変わったら、誤ったラベルを手で外してください。
+- リリースノートに載せない場合は `skip-changelog` を付けます。
+- 規則は `.github/release-drafter.yml`、ラベルの一覧は `.github/labels.json` にあります。

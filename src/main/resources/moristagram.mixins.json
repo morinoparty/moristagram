@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "party.morino.moristagram.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ScreenshotMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

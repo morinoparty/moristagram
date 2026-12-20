@@ -1,0 +1,21 @@
+# https://taskfile.dev
+
+version: '3'
+
+tasks:
+  build:
+    desc: Build and test the mod
+    cmds:
+      - ./gradlew build
+  docs:
+    desc: Start docs development server
+    dir: docs
+    cmds:
+      - pnpm install
+      - pnpm dev
+  docs:build:
+    desc: Build docs as a static site (docs/out)
+    dir: docs
+    cmds:
+      - pnpm install
+      - pnpm build

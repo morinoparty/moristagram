@@ -1,0 +1,22 @@
+{
+  "moristagram.post_button": "[もりスタグラムに投稿]",
+  "moristagram.encoding": "変換中",
+  "moristagram.busy": "処理中です",
+  "moristagram.link": "投稿画面: %s",
+  "moristagram.reason.no_response": "サーバーから応答がなかったため、投稿できません",
+  "moristagram.reason.too_many_requests": "撮影の回数が多すぎるため、このスクリーンショットは投稿できません。しばらく待ってから撮影してください",
+  "moristagram.reason.no_permission": "もりスタグラムに投稿する権限がありません",
+  "moristagram.reason.version_mismatch": "mod のバージョンがサーバーに合いません。moristagram を更新してください",
+  "moristagram.reason.server_error": "サーバーのエラーのため、このスクリーンショットは投稿できません",
+  "moristagram.reason.origin_not_allowed": "サーバーが指定した送信先が許可されていないため、投稿できません",
+  "moristagram.reason.save_failed": "スクリーンショットを保存できなかったため、投稿できません",
+  "moristagram.reason.png_missing": "スクリーンショットのファイルが見つからないため、投稿できません",
+  "moristagram.reason.expired": "投稿できる時間が過ぎました。もう一度撮影してください",
+  "moristagram.reason.conversion_failed": "画像を変換できなかったため、投稿できません",
+  "moristagram.reason.image_too_large": "画像を上限の大きさに収められなかったため、投稿できません",
+  "moristagram.reason.network_error": "moripath に接続できませんでした。もう一度ボタンを押すと再送します",
+  "moristagram.reason.rate_limited": "投稿の回数が多すぎます。しばらく待ってから、もう一度ボタンを押してください",
+  "moristagram.reason.upload_rejected": "moripath が画像を受け付けなかったため、投稿できません",
+  "moristagram.reason.bad_response": "moripath の応答が正しくないため、投稿できません",
+  "moristagram.reason.unknown_capture": "このスクリーンショットの記録はもうありません"
+}

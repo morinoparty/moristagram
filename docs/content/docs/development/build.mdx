@@ -1,0 +1,48 @@
+---
+title: ビルド
+description: mod とドキュメントサイトをビルドする手順
+---
+
+## mod
+
+Java 25 が必要です。
+
+```bash
+./gradlew build
+```
+
+テストも実行され、`build/libs/moristagram-<version>.jar` ができます。`-sources` が付いた jar は配布しません。
+バージョンを指定する場合は `-Pversion` を付けます。CI もこの方法でバージョンを渡します。
+
+```bash
+./gradlew build -Pversion=0.1.0
+```
+
+## ドキュメントサイト
+
+`docs/` は単独の pnpm プロジェクトです。[Fumadocs](https://fumadocs.dev/) を [TanStack Start](https://tanstack.com/start) の上で動かし、[Vite+](https://viteplus.dev/) でビルドします。Node.js のバージョンは `docs/.node-version`、pnpm のバージョンは `docs/package.json` の `packageManager` で決めています。
+
+```bash
+cd docs
+pnpm install
+pnpm dev        # 開発サーバー (http://localhost:3000/)
+pnpm check      # 整形と lint
+pnpm typecheck  # 型チェック
+pnpm build      # 静的サイトを docs/out に出力
+```
+
+サブパスに置く場合は、`BASE_PATH=/moristagram pnpm build` のように指定します。本文の中のリンクは `/introduction/privacy` のように、`BASE_PATH` を含めずに書きます。
+
+ページを追加するときは、`docs/content/docs/` に MDX ファイルを置き、同じディレクトリの `meta.json` の `pages` にも追加します。
+
+## CI
+
+| ワークフロー | いつ動くか | 内容 |
+|-------------|-----------|------|
+| `check_pull_request.yml` | プルリクエスト、`main` への push | mod のビルドとテスト、docs の整形・lint・型チェック |
+| `preview.yml` | プルリクエスト、手動 | jar と docs のプレビュー ([プレビュー](/development/preview-uploads)) |
+| `release.yml` | プルリクエスト、`main` への push | ラベル付けと、リリースの下書きの更新 ([リリース](/development/release)) |
+| `upload.yml` | リリースの公開 | jar をリリースに添付 |
+| `deploy_docs.yml` | `main` への push で `docs/` が変わったとき、手動 | GitHub Pages への公開 |
+| `sync-label.yml` | `main` への push で `labels.json` が変わったとき、手動 | ラベルの同期 |
+| `dependabot_auto_merge.yml` | `check_pull_request.yml` か `preview.yml` の完了 | 両方が成功した Dependabot のプルリクエストをマージ |

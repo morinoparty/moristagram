@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "moristagram",
+  "version": "${version}",
+  "name": "moristagram",
+  "description": "Post screenshots taken on visit.morino.party to moripath.",
+  "authors": ["morinoparty"],
+  "contact": {
+    "homepage": "https://morinoparty.github.io/moristagram/",
+    "sources": "https://github.com/morinoparty/moristagram",
+    "issues": "https://github.com/morinoparty/moristagram/issues"
+  },
+  "license": ["CC0-1.0", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "MIT"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["party.morino.moristagram.client.Moristagram"]
+  },
+  "mixins": ["moristagram.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.170.0",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}
