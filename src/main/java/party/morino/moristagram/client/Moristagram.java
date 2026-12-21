@@ -24,9 +24,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectio
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -88,7 +90,14 @@ public final class Moristagram implements ClientModInitializer {
             }
         });
         PostCommand.register(captures::press, qrPanel::hide);
-        HudElementRegistry.addLast(QrHud.ID, new QrHud(Minecraft.getInstance(), qrPanel));
+        QrHud qrHud = new QrHud(Minecraft.getInstance(), qrPanel);
+        HudElementRegistry.addLast(QrHud.ID, qrHud);
+        // 画面ごとのイベントは init のたびに作り直されるので、大きさが変わっても二重には描かない
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof ChatScreen) {
+                ScreenEvents.afterForeground(screen).register(qrHud::afterChat);
+            }
+        });
         // ディメンションやゲームサーバーを移ると、QR コードを隠す。撮った場所を離れたら、もう要らないことが多い
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> qrPanel.hide());
 

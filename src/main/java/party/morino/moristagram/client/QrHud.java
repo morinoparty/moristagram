@@ -17,7 +17,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -29,8 +28,11 @@ import party.morino.moristagram.qr.QrPanelLayout;
 /**
  * HUD の右端に、投稿画面の QR コードを描く (設計の 4.8)。
  *
- * <p>HudElementRegistry.addLast で登録する。Fabric API はこれを字幕と一緒に、ほかの HUD より後に描くので、
- * スコアボードなどに覆われない。
+ * <p>画面を開いていないときは、HudElementRegistry.addLast で登録した HUD として描く。Fabric API はこれを字幕と一緒に、
+ * ほかの HUD より後に描くので、スコアボードなどに覆われない。
+ *
+ * <p>チャットを開いているときは、HUD の字幕はチャットの画面より先に描かれ、チャットに覆われる。
+ * そのため HUD では描かず、チャットの画面の部品の後、ツールチップの前に描く ({@link #afterChat})。
  */
 final class QrHud implements HudElement {
     static final Identifier ID = Identifier.fromNamespaceAndPath("moristagram", "qr_code");
@@ -52,8 +54,21 @@ final class QrHud implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+        // ほかの画面では、画面の背景や部品と重なって読み取れないので描かない。チャットは afterChat で描く
+        if (client.gui.screen() == null) {
+            draw(graphics);
+        }
+    }
+
+    /** ScreenEvents.afterForeground に、チャットの画面ごとに登録する。 */
+    void afterChat(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        draw(graphics);
+    }
+
+    private void draw(GuiGraphicsExtractor graphics) {
         QrPanel.Shown<Thumbnail> shown = panel.shown();
-        if (shown == null || !isVisible()) {
+        // F1 で HUD を隠しているときは描かない
+        if (shown == null || client.gui.hud.isHidden()) {
             return;
         }
         Font font = client.font;
@@ -89,15 +104,6 @@ final class QrHud implements HudElement {
 
         int barRight = contentLeft + Math.round(layout.contentWidth() * panel.remaining());
         graphics.fill(contentLeft, layout.barY(), barRight, layout.barY() + QrPanelLayout.BAR_HEIGHT, ACCENT);
-    }
-
-    /**
-     * F1 で HUD を隠しているときと、チャット以外の画面を開いているときは描かない。
-     * ほかの画面では、画面の背景や部品と重なって読み取れないため。
-     */
-    private boolean isVisible() {
-        Screen screen = client.gui.screen();
-        return !client.gui.hud.isHidden() && (screen == null || screen instanceof ChatScreen);
     }
 
     /** 画面のピクセルの単位で描き、1 モジュールを整数ピクセルにする。周りの白いクワイエットゾーンも描く。 */
