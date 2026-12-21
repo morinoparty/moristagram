@@ -4,7 +4,7 @@
   "moristagram.phone_button": "[Post from your phone]",
   "moristagram.phone_button.hover": "Show a QR code on the screen and open the post page on your phone. If you are streaming, viewers can see it too!",
   "moristagram.qr.scan": "Scan with your phone to finish your post!",
-  "moristagram.qr.buttons": "The QR code disappears after 60 seconds %s %s",
+  "moristagram.qr.buttons": "QR code hides after 60 s %s %s",
   "moristagram.qr.show_button": "[Show QR code]",
   "moristagram.qr.show_button.hover": "Show the QR code again",
   "moristagram.qr.hide_button": "[Hide QR code]",
