@@ -389,6 +389,7 @@ Paper は、クライアントが登録していないチャンネルのメッ�
 | 場所 | いいえ | 未選択。候補から 1 つ選ぶ (7.3) |
 | 一緒にいた人 | いいえ | 候補は `online` と `nearby` を合わせた人。`nearby` の人を先頭に、選んだ状態で並べる。ほかの人は選ばない状態でその後に並べ、多いとき (10 人を超えるとき。仮) は「ほかの人を表示」の中にたたむ。候補にいない人は足せない |
 | 座標を載せる | - | 初期値はオン |
+| 切り抜き | いいえ | 切り抜かない。比率の初期値は 16:9 (7.7) |
 
 操作は「投稿する」と「破棄する」の 2 つです。投稿に成功すると、すぐに一覧 `/moristagram` に移り、新しい投稿を先頭に出します。破棄した場合も、一覧 `/moristagram` に移ります。プレイヤー名は、既存の UUID から名前を引く仕組みで表示します。
 サーバーは、送られた一緒にいた人が `online` か `nearby` に含まれることを確かめます。選ばなかった人は `moristagram_post_players` に保存しません。
@@ -439,13 +440,27 @@ D1 の `moristagram_posts` に、下書きと投稿を同じ行で保存しま�
 | `caption`, `station_id`, `station_name`, `town_slug` | 投稿時の入力。未選択なら null |
 | `show_shader` | 互換のために残す列。常に 1 を保存する |
 | `show_coordinates` | 座標を載せるか |
+| `crop_x`, `crop_y`, `crop_width`, `crop_height` | 切り抜きの範囲。元の画像のピクセル単位。null なら画像全体 (7.7) |
 | `created_at`, `posted_at` | UNIX 秒。`posted_at` は投稿するまで null |
 
 `moristagram_post_players` (`post_id`, `player_uuid`) に、投稿時に選ばれた一緒にいた人を保存します。
-本人以外に返してよいのは、次の値だけです: `id`、`player_uuid`、`server`、`captured_at`、`posted_at`、画像の幅・高さ・blurhash、本文、駅名と街、`moristagram_post_players` の人、`shader_state` が `on` の場合のシェーダー情報 (`shader_state`、`shader_pack`、`shader_profile`)、載せると選んだ場合の座標 (`world`、`x`、`y`、`z`)。
+本人以外に返してよいのは、次の値だけです: `id`、`player_uuid`、`server`、`captured_at`、`posted_at`、画像の幅・高さ・blurhash、本文、駅名と街、切り抜きの範囲、`moristagram_post_players` の人、`shader_state` が `on` の場合のシェーダー情報 (`shader_state`、`shader_pack`、`shader_profile`)、載せると選んだ場合の座標 (`world`、`x`、`y`、`z`)。
 `nearby` 列と `online` 列、載せないと選んだ座標は D1 に残りますが、本人以外には返しません。
 
 moripath の PR プレビューは本番と同じ秘密情報を使うため、D1 と R2 はプレビュー用と本番用で必ず分けます。
+
+### 7.7 切り抜き
+
+投稿画面で、画像の見せる範囲を切り抜けます。画像そのものは変えません。
+
+- R2 の AVIF は変えず、D1 に範囲 (`crop_x`、`crop_y`、`crop_width`、`crop_height`) だけを、元の画像のピクセル単位で保存します。切り抜かない場合は 4 つとも null で、画像全体を見せます。
+- 比率は 16:9 (初期値)、4:3、1:1、4:5、2:3 から選びます。ピクセルに丸めるため、比率からのずれは 1 px まで許します。
+- 範囲の短い辺は 720 px 以上にします。そのため、短い辺が 720 px 未満の画像は切り抜けません。
+- 範囲は画像の中に収めます (`crop_x` と `crop_y` は 0 以上、`crop_x + crop_width` は幅以下、`crop_y + crop_height` は高さ以下)。
+- 投稿するときに、サーバーが比率、短い辺、範囲を確かめます。合わない場合は、投稿を確定せずにエラーを出します。
+- 一覧、詳細、関連する投稿の並びでは、切り抜いた範囲を見せます。
+- blurhash は切り抜きに合わせて計算し直さず、mod が画像全体から計算したものを使います。読み込み中の見本は、画像と同じ位置合わせで描くか、切り抜いた枠を埋めるように描きます。
+- 7.5 で配信するのは、切り抜いても画像全体です。
 
 ## 8. この設計に含めないもの
 
