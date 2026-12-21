@@ -20,6 +20,9 @@ import java.util.concurrent.CountDownLatch;
 
 /** 下書きの作成だけに応答する、ローカルの moripath。 */
 final class FakeMoripath implements AutoCloseable {
+    /** 本番と同じく UUID にし、QR コードを本番に近い大きさにする。 */
+    static final String ID = "0f1e2d3c-4b5a-4987-8695-a4b3c2d1e0f9";
+
     /** 受け取った本文。1 byte を 1 文字にしたもの。 */
     final List<String> bodies = new CopyOnWriteArrayList<>();
     final List<String> authorizations = new CopyOnWriteArrayList<>();
@@ -35,7 +38,7 @@ final class FakeMoripath implements AutoCloseable {
                 authorizations.add(exchange.getRequestHeaders().getFirst("Authorization"));
                 bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.ISO_8859_1));
                 gate.await();
-                byte[] response = ("{\"id\":\"1\",\"url\":\"" + origin() + "/moristagram/post?id=1\"}").getBytes(StandardCharsets.UTF_8);
+                byte[] response = ("{\"id\":\"" + ID + "\",\"url\":\"" + link() + "\"}").getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(201, response.length);
                 exchange.getResponseBody().write(response);
             } catch (InterruptedException e) {
@@ -47,6 +50,11 @@ final class FakeMoripath implements AutoCloseable {
 
     String origin() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    /** 下書きの作成に返す、投稿画面の URL。 */
+    String link() {
+        return origin() + "/moristagram/post?id=" + ID;
     }
 
     @Override

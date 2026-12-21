@@ -20,4 +20,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ChatComponentAccessor {
     @Accessor("allMessages")
     List<GuiMessage> moristagram$allMessages();
+
+    /** 画面の幅で折り返した後の行。 */
+    @Accessor("trimmedMessages")
+    List<GuiMessage.Line> moristagram$trimmedMessages();
 }
