@@ -29,8 +29,15 @@ public final class ImageConverter {
 
     private static final int MIN_QUALITY = 30;
     private static final int MAX_QUALITY = 85;
-    private static final int FIRST_QUALITY = 65;
+    /** 1 つの大きさで変換する回数の上限。 */
     private static final int MAX_ENCODES = 4;
+    /**
+     * 品質を 1 上げたときの、大きさの対数の増え方。1080p のスクリーンショットの計測では、品質 75〜85 で 0.036〜0.065 だった。
+     * 小さめに見積もると、予測は収まる側に外れやすい。
+     */
+    private static final double SIZE_SLOPE = 0.035;
+    /** 予測で狙う大きさ。ENOUGH_BYTES と MAX_BYTES の対数の中点。 */
+    private static final double TARGET_BYTES = Math.sqrt((double) ENOUGH_BYTES * MAX_BYTES);
     /** moripath が受け付ける最小の辺の長さ。 */
     private static final int MIN_EDGE = 16;
     private static final int BLURHASH_LONG_EDGE = 64;
@@ -59,11 +66,17 @@ public final class ImageConverter {
         return new EncodedImage(avif, image.width(), image.height(), blurhash(image));
     }
 
-    /** 上限に収まる最も高い品質の結果を返す。1 つも収まらなければ null。 */
+    /**
+     * 上限に収まる最も高い品質の結果を返す。1 つも収まらなければ null。
+     *
+     * <p>1080p のスクリーンショットは、ほとんどが最高の品質で収まるので、まず最高の品質で変換する。
+     * 収まらなければ、その大きさから収まる品質を予測して 1 回変換し、その後は二分探索にする。
+     */
     private byte @Nullable [] findBestQuality(PixelImage image, BooleanSupplier expired) throws IOException, CaptureException {
-        int low = MIN_QUALITY;
-        int high = MAX_QUALITY;
-        int quality = FIRST_QUALITY;
+        // 収まった最も高い品質と、収まらなかった最も低い品質。次はこの間だけを試す
+        int fits = MIN_QUALITY - 1;
+        int overflows = MAX_QUALITY + 1;
+        int quality = MAX_QUALITY;
         byte[] best = null;
         for (int i = 0; i < MAX_ENCODES; i++) {
             if (expired.getAsBoolean()) {
@@ -72,18 +85,30 @@ public final class ImageConverter {
             byte[] avif = encoder.encode(image, quality);
             LOG.debug("Encoded {}x{} at quality {}: {} bytes", image.width(), image.height(), quality, avif.length);
             if (avif.length > MAX_BYTES) {
-                high = quality;
+                overflows = quality;
             } else {
-                // 収まるたびに下限を上げるので、後から収まったものほど品質が高い
+                // 次に試す品質は、いつも収まったものより高いので、後から収まったものほど品質が高い
                 best = avif;
-                low = quality;
+                fits = quality;
                 if (avif.length >= ENOUGH_BYTES) {
                     break;
                 }
             }
-            quality = (low + high) / 2;
+            int lowest = Math.max(fits + 1, MIN_QUALITY);
+            int highest = Math.min(overflows - 1, MAX_QUALITY);
+            if (lowest > highest) {
+                break;
+            }
+            int next = i == 0 ? predictQuality(quality, avif.length) : (lowest + highest + 1) / 2;
+            quality = Math.clamp(next, lowest, highest);
         }
         return best;
+    }
+
+    /** 大きさの対数が品質に比例するとして、TARGET_BYTES になる品質を予測する。 */
+    static int predictQuality(int quality, int bytes) {
+        long predicted = Math.round(quality + (Math.log(TARGET_BYTES) - Math.log(bytes)) / SIZE_SLOPE);
+        return (int) Math.clamp(predicted, MIN_QUALITY, MAX_QUALITY);
     }
 
     /** 長辺を longEdge 以下にし、幅と高さを偶数にする。拡大はしない。 */

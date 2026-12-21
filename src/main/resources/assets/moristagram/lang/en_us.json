@@ -1,5 +1,14 @@
 {
   "moristagram.post_button": "[Post to Moristagram]",
+  "moristagram.post_button.hover": "Open the post page in the browser on this computer",
+  "moristagram.phone_button": "[Post from your phone]",
+  "moristagram.phone_button.hover": "Show a QR code on the screen and open the post page on your phone. If you are streaming, viewers can see it too!",
+  "moristagram.qr.scan": "Scan with your phone to finish your post!",
+  "moristagram.qr.buttons": "QR code hides after 60 s %s %s",
+  "moristagram.qr.show_button": "[Show QR code]",
+  "moristagram.qr.show_button.hover": "Show the QR code again",
+  "moristagram.qr.hide_button": "[Hide QR code]",
+  "moristagram.qr.hide_button.hover": "Hide the QR code on the screen now",
   "moristagram.encoding": "Getting your screenshot ready to upload…",
   "moristagram.busy": "Another screenshot is still being prepared. Please wait a moment!",
   "moristagram.link": "Finish your post on MoriPath! Open it within 24 hours: %s",
@@ -18,5 +27,6 @@
   "moristagram.reason.rate_limited": "Too many uploads. Wait a while, then press the button again",
   "moristagram.reason.upload_rejected": "Cannot post: MoriPath did not accept the image",
   "moristagram.reason.bad_response": "Cannot post: MoriPath returned an invalid response",
-  "moristagram.reason.unknown_capture": "This screenshot is no longer available for posting"
+  "moristagram.reason.unknown_capture": "This screenshot is no longer available for posting",
+  "moristagram.reason.draft_expired": "The time to finish this post (24 hours) has passed. Please take another one!"
 }

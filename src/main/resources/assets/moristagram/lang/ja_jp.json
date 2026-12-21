@@ -1,5 +1,14 @@
 {
   "moristagram.post_button": "[もりすたぐらむに投稿する]",
+  "moristagram.post_button.hover": "このパソコンのブラウザで、投稿画面を開きます",
+  "moristagram.phone_button": "[スマホで投稿する]",
+  "moristagram.phone_button.hover": "画面に QR コードを出して、スマホで投稿画面を開きます。配信中は QR コードも映るので気をつけてね",
+  "moristagram.qr.scan": "スマホで読み取って、投稿を仕上げよう！",
+  "moristagram.qr.buttons": "QR コードは 60 秒で消えます %s %s",
+  "moristagram.qr.show_button": "[QR コードを表示]",
+  "moristagram.qr.show_button.hover": "QR コードをもう一度出します",
+  "moristagram.qr.hide_button": "[QR を隠す]",
+  "moristagram.qr.hide_button.hover": "画面の QR コードを、今すぐ消します",
   "moristagram.encoding": "アップロードの準備をしています…",
   "moristagram.busy": "ほかのスクリーンショットを準備しています。終わるまで少し待ってね！",
   "moristagram.link": "MoriPath で投稿を仕上げよう！ 24 時間以内に開いてね: %s",
@@ -18,5 +27,6 @@
   "moristagram.reason.rate_limited": "投稿が混み合っています。少し待ってから、もう一度ボタンを押してね！",
   "moristagram.reason.upload_rejected": "MoriPath が画像を受け付けなかったため、投稿できませんでした",
   "moristagram.reason.bad_response": "MoriPath からの返事がおかしかったため、投稿できませんでした",
-  "moristagram.reason.unknown_capture": "このスクリーンショットは、もう投稿できません"
+  "moristagram.reason.unknown_capture": "このスクリーンショットは、もう投稿できません",
+  "moristagram.reason.draft_expired": "この投稿を仕上げられる時間 (24 時間) が過ぎました。もう一度撮影してね！"
 }

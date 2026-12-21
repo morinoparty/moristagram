@@ -64,13 +64,16 @@ dependencies {
     implementation(libs.endive.runtime)
     implementation(libs.endive.wasm)
     implementation(libs.blurhash)
+    implementation(libs.qrcodegen)
     include(libs.endive.runtime)
     include(libs.endive.wasm)
     include(libs.blurhash)
+    include(libs.qrcodegen)
 
     jsquash(variantOf(libs.jsquash.avif) { artifactType("tgz") })
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.zxing.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -146,6 +149,11 @@ fabricApi.configureTests {
     modId = "moristagram-gametest"
     // サーバー側の gametest は無い。有効にすると check がサーバーを起動する
     enableGameTests = false
+}
+
+dependencies {
+    // configureTests が作る構成なので、その後に書く。画面に出た QR コードを、スクリーンショットから読み取る
+    "gametestImplementation"(libs.zxing.core)
 }
 
 tasks {

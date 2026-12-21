@@ -18,13 +18,17 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -42,6 +46,7 @@ import party.morino.moristagram.capture.TokenProtocol;
 import party.morino.moristagram.capture.TokenResponse;
 import party.morino.moristagram.image.ImageConverter;
 import party.morino.moristagram.image.WasmAvifEncoder;
+import party.morino.moristagram.qr.QrPanel;
 import party.morino.moristagram.shader.IrisShaders;
 import party.morino.moristagram.shader.ShaderInfo;
 import party.morino.moristagram.upload.UploadClient;
@@ -58,8 +63,12 @@ public final class Moristagram implements ClientModInitializer {
     // Minecraft.execute に渡した処理は、切断するときに捨てられることがある (Minecraft.dropAllTasks)。
     // 変換や送信の結果を失うと処理中のまま残るので、自前のキューに入れて tick ごとに実行する
     private final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
+    // F2 の結果は、バニラの「保存しました」のメッセージと同じキューを通し、その後に results に入れる。
+    // 直接 results に入れると、tick の途中で保存が終わったとき、ボタンがメッセージより先に出る
+    private final TaskQueueHop afterVanilla = new TaskQueueHop(Minecraft.getInstance(), results::add);
     private final AtomicBoolean disconnected = new AtomicBoolean();
-    private final MinecraftCaptureView view = new MinecraftCaptureView(Minecraft.getInstance());
+    private final QrPanel<Thumbnail> qrPanel = new QrPanel<>(System::nanoTime, Thumbnail::load, Thumbnail::upload);
+    private final MinecraftCaptureView view = new MinecraftCaptureView(Minecraft.getInstance(), qrPanel);
     private final Captures captures = new Captures(
         System::nanoTime,
         createWorker(),
@@ -83,7 +92,17 @@ public final class Moristagram implements ClientModInitializer {
                 ClientPlayNetworking.registerReceiver(TokenPayload.RESPONSE, (payload, context) -> onResponse(payload));
             }
         });
-        PostCommand.register(captures::press);
+        PostCommand.register(captures::press, qrPanel::hide);
+        QrHud qrHud = new QrHud(Minecraft.getInstance(), qrPanel);
+        HudElementRegistry.addLast(QrHud.ID, qrHud);
+        // 画面ごとのイベントは init のたびに作り直されるので、大きさが変わっても二重には描かない
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof ChatScreen) {
+                ScreenEvents.afterForeground(screen).register(qrHud::afterChat);
+            }
+        });
+        // ディメンションやゲームサーバーを移ると、QR コードを隠す。撮った場所を離れたら、もう要らないことが多い
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> qrPanel.hide());
 
         // ゲームサーバー間の移動では、どちらの出来事も起きない。移動の途中で切断されたときは後者だけが起きる
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> disconnected.set(true));
@@ -108,7 +127,7 @@ public final class Moristagram implements ClientModInitializer {
         return message -> {
             vanilla.accept(message);
             Path png = savedFile(message);
-            results.add(() -> captures.saved(captureId, png));
+            afterVanilla.send(() -> captures.saved(captureId, png));
         };
     }
 
@@ -159,8 +178,12 @@ public final class Moristagram implements ClientModInitializer {
 
     private void onTick(Minecraft client) {
         if (disconnected.getAndSet(false)) {
+            // 切断でキューの処理が捨てられていたら、F2 の結果はキューを通さずに渡す
+            afterVanilla.flush();
             captures.disconnect();
+            qrPanel.hide();
         }
+        qrPanel.tick();
         if (isLoading(client.gui.screen())) {
             return;
         }

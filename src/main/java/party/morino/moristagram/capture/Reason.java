@@ -34,12 +34,14 @@ public enum Reason {
     /** 成功の応答だが、リンクを使えない。 */
     BAD_RESPONSE,
     /** 記録がもう無い。 */
-    UNKNOWN_CAPTURE;
+    UNKNOWN_CAPTURE,
+    /** 送信から 24 時間が経ち、moripath の下書きが消えている。 */
+    DRAFT_EXPIRED;
 
     /** この理由で処理が終わった記録の、次の状態 (設計の 4.2 と 4.6)。 */
     CaptureState nextState() {
         return switch (this) {
-            case EXPIRED -> CaptureState.EXPIRED;
+            case EXPIRED, DRAFT_EXPIRED -> CaptureState.EXPIRED;
             case NETWORK_ERROR, RATE_LIMITED -> CaptureState.READY;
             default -> CaptureState.FAILED;
         };
