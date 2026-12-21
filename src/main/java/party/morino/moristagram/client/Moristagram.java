@@ -63,6 +63,9 @@ public final class Moristagram implements ClientModInitializer {
     // Minecraft.execute に渡した処理は、切断するときに捨てられることがある (Minecraft.dropAllTasks)。
     // 変換や送信の結果を失うと処理中のまま残るので、自前のキューに入れて tick ごとに実行する
     private final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
+    // F2 の結果は、バニラの「保存しました」のメッセージと同じキューを通し、その後に results に入れる。
+    // 直接 results に入れると、tick の途中で保存が終わったとき、ボタンがメッセージより先に出る
+    private final TaskQueueHop afterVanilla = new TaskQueueHop(Minecraft.getInstance(), results::add);
     private final AtomicBoolean disconnected = new AtomicBoolean();
     private final QrPanel<Thumbnail> qrPanel = new QrPanel<>(System::nanoTime, Thumbnail::load, Thumbnail::upload);
     private final MinecraftCaptureView view = new MinecraftCaptureView(Minecraft.getInstance(), qrPanel);
@@ -124,7 +127,7 @@ public final class Moristagram implements ClientModInitializer {
         return message -> {
             vanilla.accept(message);
             Path png = savedFile(message);
-            results.add(() -> captures.saved(captureId, png));
+            afterVanilla.send(() -> captures.saved(captureId, png));
         };
     }
 
@@ -175,6 +178,8 @@ public final class Moristagram implements ClientModInitializer {
 
     private void onTick(Minecraft client) {
         if (disconnected.getAndSet(false)) {
+            // 切断でキューの処理が捨てられていたら、F2 の結果はキューを通さずに渡す
+            afterVanilla.flush();
             captures.disconnect();
             qrPanel.hide();
         }
