@@ -1,11 +1,11 @@
 {
-  "moristagram.post_button": "[もりスタグラムに投稿]",
+  "moristagram.post_button": "[もりすたぐらむに投稿]",
   "moristagram.encoding": "変換中",
   "moristagram.busy": "処理中です",
   "moristagram.link": "投稿画面: %s",
   "moristagram.reason.no_response": "サーバーから応答がなかったため、投稿できません",
   "moristagram.reason.too_many_requests": "撮影の回数が多すぎるため、このスクリーンショットは投稿できません。しばらく待ってから撮影してください",
-  "moristagram.reason.no_permission": "もりスタグラムに投稿する権限がありません",
+  "moristagram.reason.no_permission": "もりすたぐらむに投稿する権限がありません",
   "moristagram.reason.version_mismatch": "mod のバージョンがサーバーに合いません。moristagram を更新してください",
   "moristagram.reason.server_error": "サーバーのエラーのため、このスクリーンショットは投稿できません",
   "moristagram.reason.origin_not_allowed": "サーバーが指定した送信先が許可されていないため、投稿できません",
