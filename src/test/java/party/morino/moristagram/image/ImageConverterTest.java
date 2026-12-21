@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.ToIntFunction;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,12 +35,22 @@ class ImageConverterTest {
     /** 変換の記録。"幅x高さ@品質" の形。 */
     private final List<String> encodes = new ArrayList<>();
 
-    /** 品質だけで大きさが決まるエンコーダーで変換する。 */
-    private EncodedImage convert(int width, int height, ToIntFunction<PixelImage> sizePerQuality) throws Exception {
+    /** 画像と品質から、変換の結果の大きさを決める。 */
+    @FunctionalInterface
+    private interface SizeModel {
+        int bytes(PixelImage image, int quality);
+    }
+
+    /** 大きさの対数が品質に比例するモデル。品質 85 で bytesAt85 になる。 */
+    private static SizeModel exponential(int bytesAt85, double slope) {
+        return (image, quality) -> (int) (bytesAt85 * Math.exp(slope * (quality - 85)));
+    }
+
+    private EncodedImage convert(int width, int height, SizeModel model) throws Exception {
         Path png = png(width, height);
         return new ImageConverter((image, quality) -> {
             encodes.add(image.width() + "x" + image.height() + "@" + quality);
-            return new byte[sizePerQuality.applyAsInt(image) * quality];
+            return new byte[model.bytes(image, quality)];
         }).convert(png, () -> false);
     }
 
@@ -52,37 +61,47 @@ class ImageConverterTest {
     }
 
     @Test
-    @DisplayName("Search stops at the first result of 400,000 bytes or more")
-    void stopsWhenLargeEnough() throws Exception {
-        EncodedImage image = convert(1920, 1080, ignored -> 7_000);
-        assertEquals(List.of("1920x1080@65"), encodes);
-        assertEquals(455_000, image.avif().length);
+    @DisplayName("An image that fits at the highest quality is encoded once, even when it is small")
+    void fitsAtFirstTry() throws Exception {
+        EncodedImage image = convert(1920, 1080, (pixels, quality) -> 160_000);
+        assertEquals(List.of("1920x1080@85"), encodes);
+        assertEquals(160_000, image.avif().length);
     }
 
     @Test
-    @DisplayName("Small images are encoded four times with rising quality")
-    void raisesQuality() throws Exception {
-        EncodedImage image = convert(1920, 1080, ignored -> 100);
-        assertEquals(List.of("1920x1080@65", "1920x1080@75", "1920x1080@80", "1920x1080@82"), encodes);
-        assertEquals(8_200, image.avif().length);
+    @DisplayName("When the highest quality is too large, the quality predicted from its size is tried next")
+    void predictedSecondTryFits() throws Exception {
+        // 計測した 1080p の風景の画像に近い。品質 85 で 612,645 byte、品質 76 で 449,655 byte だった
+        EncodedImage image = convert(1920, 1080, exponential(612_645, 0.036));
+        assertEquals(List.of("1920x1080@85", "1920x1080@76"), encodes);
+        assertEquals(443_095, image.avif().length);
     }
 
     @Test
-    @DisplayName("The best fitting result is kept when a later one is too large")
-    void keepsBestCandidate() throws Exception {
-        // 上限は品質 49 まで、400,000 byte 以上は品質 41 から
-        EncodedImage image = convert(1920, 1080, ignored -> 10_000);
-        assertEquals(List.of("1920x1080@65", "1920x1080@47"), encodes);
-        assertEquals(470_000, image.avif().length);
+    @DisplayName("After a wrong prediction the search bisects the qualities left")
+    void bisectsAfterPrediction() throws Exception {
+        // 予想より大きさが落ちにくい画像。76 は超え、53 は収まるが小さいので、その間の 65 を試す
+        EncodedImage image = convert(1920, 1080, exponential(612_645, 0.02));
+        assertEquals(List.of("1920x1080@85", "1920x1080@76", "1920x1080@53", "1920x1080@65"), encodes);
+        assertEquals(410_668, image.avif().length);
+    }
 
-        encodes.clear();
-        // 品質 75 で急に大きくなり、その後も上限を超え続ける
-        byte[] best = new ImageConverter((pixels, quality) -> {
-            encodes.add("" + quality);
-            return new byte[quality > 65 ? 490_001 : 399_999];
-        }).convert(png(64, 64), () -> false).avif();
-        assertEquals(List.of("65", "75", "70", "67"), encodes);
-        assertEquals(399_999, best.length);
+    @Test
+    @DisplayName("The prediction aims at the log midpoint of 400,000 and 490,000 bytes and stays within 30 to 85")
+    void predictsQuality() {
+        assertEquals(76, ImageConverter.predictQuality(85, 612_645));
+        assertEquals(82, ImageConverter.predictQuality(85, 495_000));
+        assertEquals(30, ImageConverter.predictQuality(85, 10_000_000));
+        assertEquals(85, ImageConverter.predictQuality(85, 100_000));
+    }
+
+    @Test
+    @DisplayName("At most four encodes are made for one size and the best fitting result is kept")
+    void capKeepsBest() throws Exception {
+        // 品質 60 を超えると急に上限を超える。収まった 56 の後に試した 69 は超える
+        EncodedImage image = convert(1920, 1080, (pixels, quality) -> quality > 60 ? 490_001 : 100_000 + quality);
+        assertEquals(List.of("1920x1080@85", "1920x1080@82", "1920x1080@56", "1920x1080@69"), encodes);
+        assertEquals(100_056, image.avif().length);
     }
 
     @Test
@@ -95,11 +114,10 @@ class ImageConverterTest {
     }
 
     @Test
-    @DisplayName("Search starts over at 1600 px when nothing fits")
+    @DisplayName("Search starts over at 1600 px when nothing fits, and stops as soon as quality 30 is too large")
     void fallsBackToSmallerImage() throws Exception {
-        EncodedImage image = convert(3840, 2160, pixels -> pixels.width() > 1600 ? 100_000 : 7_000);
-        assertEquals(
-            List.of("1920x1080@65", "1920x1080@47", "1920x1080@38", "1920x1080@34", "1600x900@65"), encodes);
+        EncodedImage image = convert(3840, 2160, (pixels, quality) -> pixels.width() > 1600 ? 5_000_000 : 300_000);
+        assertEquals(List.of("1920x1080@85", "1920x1080@30", "1600x900@85"), encodes);
         assertEquals(1600, image.width());
         assertEquals(900, image.height());
     }
@@ -107,16 +125,18 @@ class ImageConverterTest {
     @Test
     @DisplayName("At most eight encodes are made before giving up")
     void givesUp() {
-        CaptureException e = assertThrows(CaptureException.class, () -> convert(1920, 1080, ignored -> 100_000));
+        CaptureException e = assertThrows(CaptureException.class, () -> convert(1920, 1080, (pixels, quality) -> 490_001));
         assertEquals(Reason.IMAGE_TOO_LARGE, e.reason());
-        assertEquals(8, encodes.size());
+        assertEquals(List.of(
+            "1920x1080@85", "1920x1080@82", "1920x1080@56", "1920x1080@43",
+            "1600x900@85", "1600x900@82", "1600x900@56", "1600x900@43"), encodes);
     }
 
     @Test
     @DisplayName("An image of 1600 px or less is not encoded again")
     void doesNotFallBackWhenAlreadySmall() {
-        assertThrows(CaptureException.class, () -> convert(1600, 900, ignored -> 100_000));
-        assertEquals(4, encodes.size());
+        assertThrows(CaptureException.class, () -> convert(1600, 900, (pixels, quality) -> 5_000_000));
+        assertEquals(List.of("1600x900@85", "1600x900@30"), encodes);
     }
 
     @Test
@@ -125,10 +145,10 @@ class ImageConverterTest {
         Path png = png(64, 64);
         CaptureException e = assertThrows(CaptureException.class, () -> new ImageConverter((image, quality) -> {
             encodes.add("" + quality);
-            return new byte[0];
+            return new byte[490_001];
         }).convert(png, () -> encodes.size() == 2));
         assertEquals(Reason.EXPIRED, e.reason());
-        assertEquals(List.of("65", "75"), encodes);
+        assertEquals(List.of("85", "82"), encodes);
     }
 
     @ParameterizedTest
