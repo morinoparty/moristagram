@@ -129,13 +129,7 @@ public final class ImageConverter {
     }
 
     static String blurhash(PixelImage image) {
-        PixelImage small = image;
-        if (image.longEdge() > BLURHASH_LONG_EDGE) {
-            double scale = (double) BLURHASH_LONG_EDGE / image.longEdge();
-            small = image.shrink(
-                Math.max(1, (int) Math.round(image.width() * scale)),
-                Math.max(1, (int) Math.round(image.height() * scale)));
-        }
+        PixelImage small = image.shrinkToFit(BLURHASH_LONG_EDGE);
         boolean portrait = image.height() > image.width();
         return BlurHash.encode(small.pixels(), small.width(), small.height(), portrait ? 3 : 4, portrait ? 4 : 3);
     }
