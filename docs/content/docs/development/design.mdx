@@ -334,12 +334,11 @@ Paper は、クライアントが登録していないチャンネルのメッ�
 | 本文 | いいえ | 空。500 文字まで (仮) |
 | 場所 | いいえ | 未選択。候補から 1 つ選ぶ (7.3) |
 | 一緒にいた人 | いいえ | トークンの `nearby` の全員を選んだ状態。外すことはできるが、`nearby` にいない人は足せない |
-| シェーダーを載せる | - | `state` が `on` で `pack` がある場合だけ表示。初期値はオン |
 | 座標を載せる | - | 初期値はオン |
 
 操作は「投稿する」と「破棄する」の 2 つです。プレイヤー名は、既存の UUID から名前を引く仕組みで表示します。
 サーバーは、送られた一緒にいた人が `nearby` に含まれることを確かめます。外した人は `moristagram_post_players` に保存しません。
-`state` が `unknown` のときは、`off` と同じく、シェーダーの項目を出しません。
+シェーダーはフォームの項目にしません。`state` が `on` の下書きを投稿すると、パック名とプロファイルもほかのプレイヤーに見えます (7.6)。`unknown` は `off` と同じく扱い、シェーダーの情報を出しません。
 
 ### 7.3 場所の候補
 
@@ -383,12 +382,13 @@ D1 の `moristagram_posts` に、下書きと投稿を同じ行で保存しま�
 | `shader_state`, `shader_pack`, `shader_profile` | シェーダー情報 |
 | `mod_version`, `minecraft_version` | 撮影した環境 |
 | `caption`, `station_id`, `station_name`, `town_slug` | 投稿時の入力。未選択なら null |
-| `show_shader`, `show_coordinates` | 載せるかどうか |
+| `show_shader` | 互換のために残す列。常に 1 を保存する |
+| `show_coordinates` | 座標を載せるか |
 | `created_at`, `posted_at` | UNIX 秒。`posted_at` は投稿するまで null |
 
 `moristagram_post_players` (`post_id`, `player_uuid`) に、投稿時に選ばれた一緒にいた人を保存します。
-本人以外に返してよいのは、次の値だけです: `id`、`player_uuid`、`server`、`captured_at`、`posted_at`、画像の幅・高さ・blurhash、本文、駅名と街、`moristagram_post_players` の人、載せると選んだ場合のシェーダーと座標 (`world`、`x`、`y`、`z`)。
-`nearby` 列と、載せないと選んだ値は D1 に残りますが、本人以外には返しません。
+本人以外に返してよいのは、次の値だけです: `id`、`player_uuid`、`server`、`captured_at`、`posted_at`、画像の幅・高さ・blurhash、本文、駅名と街、`moristagram_post_players` の人、`shader_state` が `on` の場合のシェーダー情報 (`shader_state`、`shader_pack`、`shader_profile`)、載せると選んだ場合の座標 (`world`、`x`、`y`、`z`)。
+`nearby` 列と、載せないと選んだ座標は D1 に残りますが、本人以外には返しません。
 
 moripath の PR プレビューは本番と同じ秘密情報を使うため、D1 と R2 はプレビュー用と本番用で必ず分けます。
 
