@@ -63,7 +63,7 @@ class CapturesTest {
         origin -> origin.isAllowed(null),
         new CaptureView() {
             @Override
-            public void showPostButton(UUID captureId) {
+            public void showPostButtons(UUID captureId) {
                 shown.add("button");
             }
 
@@ -90,6 +90,18 @@ class CapturesTest {
             @Override
             public void confirmLink(URI url) {
                 shown.add("confirm");
+            }
+
+            @Override
+            public void showQrButtons(UUID captureId) {
+                shown.add("qr buttons");
+            }
+
+            @Override
+            public void showQr(URI url, Path file) {
+                assertEquals(LINK, url);
+                assertEquals(png, file);
+                shown.add("qr");
             }
         });
 
@@ -128,7 +140,11 @@ class CapturesTest {
     }
 
     private List<String> press(UUID id) {
-        captures.press(id);
+        return press(id, Destination.BROWSER);
+    }
+
+    private List<String> press(UUID id, Destination destination) {
+        captures.press(id, destination);
         return takeShown();
     }
 
@@ -357,6 +373,90 @@ class CapturesTest {
         press(processing);
         captures.disconnect();
         assertEquals(List.of("chat UNKNOWN_CAPTURE"), press(idle));
+        runWork();
+        assertEquals(List.of("link", "confirm"), takeShown());
+    }
+
+    @Test
+    @DisplayName("The phone button posts the same way and then shows the QR code instead of the confirm screen")
+    void postsForPhone() {
+        UUID id = ready(900);
+        assertEquals(List.of(), press(id, Destination.PHONE));
+        assertTrue(captures.isEncoding());
+        runWork();
+        assertEquals(List.of("link", "qr buttons", "qr"), takeShown());
+        // 2 回目からは送り直さず、押したボタンに合わせて出し直す
+        assertEquals(List.of("qr"), press(id, Destination.PHONE));
+        assertEquals(List.of("confirm"), press(id, Destination.BROWSER));
+        assertEquals(List.of("qr"), press(id, Destination.PHONE));
+        assertEquals(1, conversions);
+        assertEquals(1, uploads);
+    }
+
+    @Test
+    @DisplayName("After a post from the PC button, the phone button shows the QR code without sending again")
+    void phoneAfterBrowser() {
+        UUID id = ready(900);
+        press(id);
+        runWork();
+        assertEquals(List.of("link", "confirm"), takeShown());
+        assertEquals(List.of("qr"), press(id, Destination.PHONE));
+        assertEquals(1, uploads);
+    }
+
+    @ParameterizedTest
+    @DisplayName("The link and the QR code can be shown again for 24 hours after the upload")
+    @EnumSource(Destination.class)
+    void draftLifetime(Destination destination) {
+        UUID id = ready(900);
+        press(id, destination);
+        runWork();
+        takeShown();
+        // 撮影トークンの期限は関係なく、送信した時刻から数える
+        pass(Captures.DRAFT_LIFETIME.minusNanos(1));
+        assertEquals(List.of(destination == Destination.PHONE ? "qr" : "confirm"), press(id, destination));
+        pass(Duration.ofNanos(1));
+        assertEquals(List.of("chat DRAFT_EXPIRED"), press(id, Destination.PHONE));
+        assertEquals(List.of("chat DRAFT_EXPIRED"), press(id, Destination.BROWSER));
+        assertEquals(1, uploads);
+    }
+
+    @Test
+    @DisplayName("After a retryable failure, the button pressed next decides what is shown")
+    void retryWithOtherButton() {
+        uploader = (origin, token, image, shader) -> {
+            throw new CaptureException(Reason.NETWORK_ERROR);
+        };
+        UUID id = ready(900);
+        press(id, Destination.PHONE);
+        runWork();
+        assertEquals(List.of("chat NETWORK_ERROR"), takeShown());
+
+        uploader = (origin, token, image, shader) -> LINK;
+        press(id, Destination.BROWSER);
+        runWork();
+        assertEquals(List.of("link", "confirm"), takeShown());
+        assertEquals(1, conversions);
+    }
+
+    @Test
+    @DisplayName("The phone button also waits for the capture being processed")
+    void phoneOneAtATime() {
+        UUID first = ready(900);
+        UUID second = ready(900);
+        press(first, Destination.PHONE);
+        assertEquals(List.of("busy"), press(second, Destination.PHONE));
+        assertEquals(List.of("busy"), press(first, Destination.BROWSER));
+        runWork();
+        assertEquals(List.of("link", "qr buttons", "qr"), takeShown());
+    }
+
+    @Test
+    @DisplayName("A phone upload that finishes after disconnecting shows the confirm screen, because the HUD is not drawn")
+    void phoneAfterDisconnect() {
+        UUID id = ready(900);
+        press(id, Destination.PHONE);
+        captures.disconnect();
         runWork();
         assertEquals(List.of("link", "confirm"), takeShown());
     }

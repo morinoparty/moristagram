@@ -10,6 +10,7 @@
 package party.morino.moristagram.client;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -18,18 +19,26 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import party.morino.moristagram.capture.CaptureView;
 import party.morino.moristagram.capture.Reason;
+import party.morino.moristagram.qr.QrPanel;
 
-/** チャット、トースト通知、バニラの確認画面で表示する。 */
+/** チャット、トースト通知、バニラの確認画面、HUD の QR コードで表示する。 */
 final class MinecraftCaptureView implements CaptureView {
     private static final SystemToast.SystemToastId TOAST_ID = new SystemToast.SystemToastId();
+    private static final Logger LOG = LoggerFactory.getLogger(MinecraftCaptureView.class);
 
     private final Minecraft client;
     private final LinkConfirmation confirmation;
+    private final QrPanel<?> qrPanel;
 
-    MinecraftCaptureView(Minecraft client) {
+    MinecraftCaptureView(Minecraft client, QrPanel<?> qrPanel) {
         this.client = client;
+        this.qrPanel = qrPanel;
         this.confirmation = new LinkConfirmation(
             () -> {
                 Screen screen = client.gui.screen();
@@ -44,11 +53,12 @@ final class MinecraftCaptureView implements CaptureView {
     }
 
     @Override
-    public void showPostButton(UUID captureId) {
+    public void showPostButtons(UUID captureId) {
         // クリックは ClientPacketListener.sendUnattendedCommand に渡り、Fabric API がクライアント側のコマンドとして実行する
-        chat(Component.translatable("moristagram.post_button").withStyle(style -> style
-            .withColor(ChatFormatting.GREEN)
-            .withClickEvent(new ClickEvent.RunCommand(PostCommand.forCapture(captureId)))));
+        chat(Component.empty()
+            .append(button("moristagram.post_button", ChatFormatting.GREEN, PostCommand.post(captureId)))
+            .append(" ")
+            .append(button("moristagram.phone_button", ChatFormatting.AQUA, PostCommand.phone(captureId))));
     }
 
     @Override
@@ -77,6 +87,32 @@ final class MinecraftCaptureView implements CaptureView {
     @Override
     public void confirmLink(URI url) {
         confirmation.request(url);
+    }
+
+    @Override
+    public void showQrButtons(UUID captureId) {
+        chat(Component.translatable("moristagram.qr.buttons",
+            button("moristagram.qr.show_button", ChatFormatting.AQUA, PostCommand.phone(captureId)),
+            button("moristagram.qr.hide_button", ChatFormatting.GRAY, PostCommand.HIDE_QR)));
+    }
+
+    @Override
+    public void showQr(URI url, Path png) {
+        try {
+            qrPanel.show(url, png);
+        } catch (IllegalArgumentException e) {
+            // moripath の URL は短いので起きないはずだが、起きても PC で開けるようにする
+            LOG.warn("Could not make a QR code of {}", url, e);
+            confirmation.request(url);
+        }
+    }
+
+    /** 押すとクライアント側のコマンドを実行するボタン。マウスを重ねると説明を出す。 */
+    private static MutableComponent button(String key, ChatFormatting color, String command) {
+        return Component.translatable(key).withStyle(style -> style
+            .withColor(color)
+            .withClickEvent(new ClickEvent.RunCommand(command))
+            .withHoverEvent(new HoverEvent.ShowText(Component.translatable(key + ".hover"))));
     }
 
     private void chat(Component message) {

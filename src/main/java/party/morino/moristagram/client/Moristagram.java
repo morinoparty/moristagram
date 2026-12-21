@@ -18,10 +18,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -42,6 +44,7 @@ import party.morino.moristagram.capture.TokenProtocol;
 import party.morino.moristagram.capture.TokenResponse;
 import party.morino.moristagram.image.ImageConverter;
 import party.morino.moristagram.image.WasmAvifEncoder;
+import party.morino.moristagram.qr.QrPanel;
 import party.morino.moristagram.shader.IrisShaders;
 import party.morino.moristagram.shader.ShaderInfo;
 import party.morino.moristagram.upload.UploadClient;
@@ -59,7 +62,8 @@ public final class Moristagram implements ClientModInitializer {
     // 変換や送信の結果を失うと処理中のまま残るので、自前のキューに入れて tick ごとに実行する
     private final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
     private final AtomicBoolean disconnected = new AtomicBoolean();
-    private final MinecraftCaptureView view = new MinecraftCaptureView(Minecraft.getInstance());
+    private final QrPanel<Thumbnail> qrPanel = new QrPanel<>(System::nanoTime, Thumbnail::load, Thumbnail::upload);
+    private final MinecraftCaptureView view = new MinecraftCaptureView(Minecraft.getInstance(), qrPanel);
     private final Captures captures = new Captures(
         System::nanoTime,
         createWorker(),
@@ -83,7 +87,10 @@ public final class Moristagram implements ClientModInitializer {
                 ClientPlayNetworking.registerReceiver(TokenPayload.RESPONSE, (payload, context) -> onResponse(payload));
             }
         });
-        PostCommand.register(captures::press);
+        PostCommand.register(captures::press, qrPanel::hide);
+        HudElementRegistry.addLast(QrHud.ID, new QrHud(Minecraft.getInstance(), qrPanel));
+        // ディメンションやゲームサーバーを移ると、QR コードを隠す。撮った場所を離れたら、もう要らないことが多い
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> qrPanel.hide());
 
         // ゲームサーバー間の移動では、どちらの出来事も起きない。移動の途中で切断されたときは後者だけが起きる
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> disconnected.set(true));
@@ -160,7 +167,9 @@ public final class Moristagram implements ClientModInitializer {
     private void onTick(Minecraft client) {
         if (disconnected.getAndSet(false)) {
             captures.disconnect();
+            qrPanel.hide();
         }
+        qrPanel.tick();
         if (isLoading(client.gui.screen())) {
             return;
         }

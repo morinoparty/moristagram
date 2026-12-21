@@ -33,8 +33,12 @@ final class Capture {
     long deadline;
 
     CaptureState state = CaptureState.WAITING;
+    /** 最後に送信を始めたボタン。送信が終わったときに、何を出すかを決める。 */
+    Destination destination = Destination.BROWSER;
     @Nullable EncodedImage image;
     @Nullable URI url;
+    /** UPLOADED になった時刻。System.nanoTime() の値。 */
+    long uploadedAt;
     @Nullable Reason reason;
     /** 処理中にサーバーから切断したか。 */
     boolean detached;

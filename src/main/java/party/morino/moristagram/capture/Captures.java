@@ -51,6 +51,8 @@ public final class Captures {
     static final Duration RESPONSE_TIMEOUT = Duration.ofSeconds(10);
     /** 変換が必要なときに、ボタンを押した時点で残っていなければならない時間。 */
     static final Duration MIN_TIME_TO_ENCODE = Duration.ofSeconds(180);
+    /** 送信の後に、リンクや QR コードを出し直せる時間。moripath が下書きを消すまでの時間 (設計の 7.4) に合わせる。 */
+    static final Duration DRAFT_LIFETIME = Duration.ofHours(24);
 
     private static final Logger LOG = LoggerFactory.getLogger(Captures.class);
 
@@ -143,8 +145,12 @@ public final class Captures {
         }
     }
 
-    /** チャットのボタンが押された。 */
-    public void press(UUID captureId) {
+    /**
+     * チャットのボタンが押された。
+     *
+     * @param destination 押されたボタン。送信の後に、確認画面と QR コードのどちらを出すかが決まる
+     */
+    public void press(UUID captureId, Destination destination) {
         Capture capture = captures.get(captureId);
         if (capture == null) {
             view.showReason(Reason.UNKNOWN_CAPTURE);
@@ -152,9 +158,9 @@ public final class Captures {
         }
         switch (capture.state) {
             case WAITING, ENCODING, UPLOADING -> view.showBusy();
-            case UPLOADED -> view.confirmLink(capture.url);
+            case UPLOADED -> present(capture, destination);
             case EXPIRED, FAILED -> view.showReason(capture.reason);
-            case READY -> start(capture);
+            case READY -> start(capture, destination);
         }
     }
 
@@ -178,11 +184,11 @@ public final class Captures {
     private void becomeReady(Capture capture) {
         if (capture.png != null && capture.token != null) {
             capture.state = CaptureState.READY;
-            view.showPostButton(capture.id);
+            view.showPostButtons(capture.id);
         }
     }
 
-    private void start(Capture capture) {
+    private void start(Capture capture, Destination destination) {
         if (processing != null) {
             view.showBusy();
             return;
@@ -198,6 +204,7 @@ public final class Captures {
             return;
         }
         capture.state = image == null ? CaptureState.ENCODING : CaptureState.UPLOADING;
+        capture.destination = destination;
         processing = capture;
         worker.execute(() -> process(capture, image));
     }
@@ -230,9 +237,28 @@ public final class Captures {
         processing = null;
         capture.state = CaptureState.UPLOADED;
         capture.url = url;
+        capture.uploadedAt = nanoTime.getAsLong();
         capture.image = null;
         view.showLink(url);
-        view.confirmLink(url);
+        // 切断した後はワールドの外にいて HUD が描かれないので、スマホのボタンで始めた場合も確認画面を出す
+        if (capture.destination == Destination.PHONE && !capture.detached) {
+            view.showQrButtons(capture.id);
+            view.showQr(url, capture.png);
+        } else {
+            view.confirmLink(url);
+        }
+    }
+
+    /** 送信済みの記録のボタンが押された。送り直さずに、押されたボタンに合わせてリンクの確認画面か QR コードを出し直す。 */
+    private void present(Capture capture, Destination destination) {
+        if (nanoTime.getAsLong() - capture.uploadedAt >= DRAFT_LIFETIME.toNanos()) {
+            fail(capture, Reason.DRAFT_EXPIRED);
+            return;
+        }
+        switch (destination) {
+            case BROWSER -> view.confirmLink(capture.url);
+            case PHONE -> view.showQr(capture.url, capture.png);
+        }
     }
 
     private void abort(Capture capture, Reason reason) {

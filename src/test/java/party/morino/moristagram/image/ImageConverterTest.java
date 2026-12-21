@@ -164,6 +164,19 @@ class ImageConverterTest {
     }
 
     @Test
+    @DisplayName("Shrinking to fit keeps the aspect ratio and never enlarges")
+    void shrinksToFit() {
+        PixelImage wide = new PixelImage(1920, 1080, new int[1920 * 1080]).shrinkToFit(384);
+        assertEquals(384, wide.width());
+        assertEquals(216, wide.height());
+        PixelImage tall = new PixelImage(1080, 1920, new int[1080 * 1920]).shrinkToFit(384);
+        assertEquals(216, tall.width());
+        assertEquals(384, tall.height());
+        PixelImage small = new PixelImage(300, 200, new int[300 * 200]);
+        assertSame(small, small.shrinkToFit(384));
+    }
+
+    @Test
     @DisplayName("Blurhash has 4x3 components, or 3x4 for portrait images")
     void blurhash() {
         // 期待値は、woltapp/blurhash の Algorithm.md のとおりに Python で書いた別の実装で計算した

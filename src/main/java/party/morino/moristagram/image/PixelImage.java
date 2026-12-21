@@ -31,6 +31,15 @@ public record PixelImage(int width, int height, int[] pixels) {
         return Math.max(width, height);
     }
 
+    /** 縦横比を保って、長辺が longEdge 以下になるように縮小する。拡大はしない。 */
+    public PixelImage shrinkToFit(int longEdge) {
+        if (longEdge() <= longEdge) {
+            return this;
+        }
+        double scale = (double) longEdge / longEdge();
+        return shrink(Math.max(1, (int) Math.round(width * scale)), Math.max(1, (int) Math.round(height * scale)));
+    }
+
     /** 左上から指定した大きさを切り出す。 */
     PixelImage crop(int newWidth, int newHeight) {
         if (newWidth == width && newHeight == height) {
