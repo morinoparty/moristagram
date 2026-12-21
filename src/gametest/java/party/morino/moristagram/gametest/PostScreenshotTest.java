@@ -137,6 +137,8 @@ public final class PostScreenshotTest implements FabricClientGameTest {
      */
     private static void checkPhone(ClientGameTestContext context, FakeMoripath moripath) {
         String link = moripath.link();
+        // 確認画面を閉じた直後の F2 は、閉じる前の描画を撮る。見本に確認画面が写らないよう、描き直してから撮る
+        context.waitTicks(2);
         pressPostButton(context, "phone_button", "moristagram.phone_button");
         context.waitFor(client -> moripath.bodies.size() == 3, POST_TIMEOUT_TICKS);
         String buttons = context.computeOnClient(client -> Component.translatable("moristagram.qr.buttons",
