@@ -1,4 +1,4 @@
-export const appName = "もりスタグラム";
+export const appName = "もりすたぐらむ";
 // ドキュメントはサイトのルートに置く (トップページがドキュメントの index になる)
 export const docsRoute = "/";
 

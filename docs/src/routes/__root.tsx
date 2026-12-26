@@ -12,7 +12,7 @@ export const Route = createRootRoute({
         meta: [
             { charSet: "utf-8" },
             { name: "viewport", content: "width=device-width, initial-scale=1" },
-            { title: "もりスタグラム" },
+            { title: "もりすたぐらむ" },
             { name: "description", content: "Minecraft のスクリーンショットを moripath に投稿する Fabric mod" },
         ],
         links: [
