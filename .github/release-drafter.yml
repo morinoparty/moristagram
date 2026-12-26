@@ -86,4 +86,4 @@ template: |
 
   ## 送られる情報
 
-  F2 を押すたびに、今いるゲームサーバーへ撮影トークンの要求を送ります (画像は含みません)。投稿を選ぶと、画像・シェーダー情報・撮影場所・近くのプレイヤーなどが moripath に保存されます。詳しくは[送られる情報](https://morinoparty.github.io/moristagram/introduction/privacy/)を参照してください。
+  F2 を押すたびに、今いるゲームサーバーへ撮影トークンの要求を送ります (画像は含みません)。投稿を選ぶと、画像・シェーダー情報・撮影場所・近くのプレイヤーなどが moripath に保存されます。詳しくは[送られる情報](https://morista.docs.morino.party/introduction/privacy/)を参照してください。

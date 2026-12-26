@@ -2,7 +2,7 @@
 
 Minecraft サーバー `visit.morino.party` で撮ったスクリーンショットを、Web アプリ moripath に投稿する Fabric 用クライアント mod です。
 
-- ドキュメント: https://morinoparty.github.io/moristagram/
+- ドキュメント: https://morista.docs.morino.party/
 - ダウンロード: [GitHub のリリース](https://github.com/morinoparty/moristagram/releases)
 
 ## 使い方
